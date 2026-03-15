@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOL Bot — Auto Trader</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600;700&family=Tajawal:wght@300;400;500;700&display=swap');
+
+:root {
+  --bg: #080b0f;
+  --surf: #0e1318;
+  --over: #151c24;
+  --bdr: #1e2a35;
+  --bdr2: #162030;
+  --tx: #e2eaf2;
+  --txm: #6b8299;
+  --txs: #2e4055;
+  --sol: #9945ff;
+  --sol2: #14f195;
+  --grn: #14f195;
+  --gd: rgba(20,241,149,.08);
+  --red: #ff4757;
+  --rd: rgba(255,71,87,.08);
+  --yel: #ffd32a;
+  --yd: rgba(255,211,42,.08);
+  --cyan: #00d2ff;
+  --cd: rgba(0,210,255,.08);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--tx);
+  font-family: 'Tajawal', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 80% 20%, rgba(153,69,255,.06) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 20% 80%, rgba(20,241,149,.04) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* GRID BG */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(153,69,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(153,69,255,.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* HEADER */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(8,11,15,.95);
+  border-bottom: 1px solid var(--bdr);
+  backdrop-filter: blur(20px);
+  padding: 0 16px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.logo-icon {
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(135deg, var(--sol), var(--sol2));
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.hdr-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-family: 'IBM Plex Mono', monospace;
+  border: 1px solid;
+}
+
+.pill-g { color: var(--grn); border-color: rgba(20,241,149,.3); background: var(--gd); }
+.pill-r { color: var(--red); border-color: rgba(255,71,87,.3); background: var(--rd); }
+.pill-y { color: var(--yel); border-color: rgba(255,211,42,.3); background: var(--yd); }
+.pill-s { color: var(--sol); border-color: rgba(153,69,255,.3); background: rgba(153,69,255,.08); }
+
+.dot { width: 6px; height: 6px; border-radius: 50%; }
+.dot-g { background: var(--grn); box-shadow: 0 0 6px var(--grn); animation: pulse 2s infinite; }
+.dot-r { background: var(--red); }
+.dot-y { background: var(--yel); animation: pulse 1s infinite; }
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* MAIN */
+.main {
+  position: relative;
+  z-index: 1;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+
+/* CARD */
+.card {
+  background: var(--surf);
+  border: 1px solid var(--bdr);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.card-hdr {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--bdr2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  font-family: 'IBM Plex Mono', monospace;
+  color: var(--txm);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* CONNECT */
+.connect-card {
+  background: linear-gradient(135deg, rgba(153,69,255,.1), rgba(20,241,149,.05));
+  border-color: rgba(153,69,255,.3);
+  padding: 24px;
+  text-align: center;
+}
+
+.connect-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  background: linear-gradient(135deg, var(--sol), var(--sol2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.connect-sub {
+  font-size: 11px;
+  color: var(--txm);
+  margin-bottom: 20px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  transition: all .2s;
+  letter-spacing: .5px;
+}
+
+.btn-sol {
+  background: linear-gradient(135deg, var(--sol), #7b2fff);
+  color: white;
+  box-shadow: 0 4px 20px rgba(153,69,255,.3);
+}
+
+.btn-sol:hover { transform: translateY(-1px); box-shadow: 0 6px 25px rgba(153,69,255,.4); }
+
+.btn-grn {
+  background: linear-gradient(135deg, var(--grn), #0db870);
+  color: #080b0f;
+  box-shadow: 0 4px 20px rgba(20,241,149,.2);
+}
+
+.btn-grn:hover { transform: translateY(-1px); }
+
+.btn-red {
+  background: linear-gradient(135deg, var(--red), #cc2233);
+  color: white;
+  box-shadow: 0 4px 20px rgba(255,71,87,.2);
+}
+
+.btn-red:hover { transform: translateY(-1px); }
+
+.btn-ghost {
+  background: var(--over);
+  color: var(--txm);
+  border: 1px solid var(--bdr);
+}
+
+.btn-ghost:hover { color: var(--tx); border-color: var(--txm); }
+
+.btn:disabled { opacity: .4; cursor: not-allowed; transform: none !important; }
+
+/* STATS ROW */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.stat {
+  background: var(--surf);
+  border: 1px solid var(--bdr);
+  border-radius: 10px;
+  padding: 12px 14px;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+
+.stat-sol::before { background: linear-gradient(90deg, var(--sol), var(--sol2)); }
+.stat-grn::before { background: var(--grn); }
+.stat-red::before { background: var(--red); }
+.stat-yel::before { background: var(--yel); }
+
+.stat-lbl {
+  font-size: 9px;
+  font-family: 'IBM Plex Mono', monospace;
+  color: var(--txm);
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  margin-bottom: 5px;
+}
+
+.stat-val {
+  font-size: 20px;
+  font-weight: 700;
+  font-family: 'IBM Plex Mono', monospace;
+  line-height: 1;
+}
+
+.stat-sub {
+  font-size: 9px;
+  color: var(--txs);
+  font-family: 'IBM Plex Mono', monospace;
+  margin-top: 3px;
+}
+
+.c-sol { color: var(--sol); }
+.c-grn { color: var(--grn); }
+.c-red { color: var(--red); }
+.c-yel { color: var(--yel); }
+.c-tx { color: var(--tx); }
+
+/* CONFIG */
+.config-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field-lbl {
+  font-size: 9px;
+  font-family: 'IBM Plex Mono', monospace;
+  color: var(--txm);
+  text-transform: uppercase;
+  letter-spacing: .8px;
+}
+
+.field-input {
+  background: var(--over);
+  border: 1px solid var(--bdr);
+  border-radius: 8px;
+  color: var(--tx);
+  font-size: 12px;
+  font-family: 'IBM Plex Mono', monospace;
+  padding: 8px 10px;
+  outline: none;
+  transition: border-color .15s;
+}
+
+.field-input:focus { border-color: var(--sol); }
+
+select.field-input { cursor: pointer; }
+
+/* TOKEN LIST */
+.token-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 14px;
+}
+
+.token-btn {
+  padding: 8px 10px;
+  background: var(--over);
+  border: 1px solid var(--bdr);
+  border-radius: 8px;
+  color: var(--txm);
+  font-size: 10px;
+  font-family: 'IBM Plex Mono', monospace;
+  cursor: pointer;
+  transition: all .15s;
+  text-align: center;
+}
+
+.token-btn:hover { border-color: var(--sol); color: var(--tx); }
+.token-btn.on { background: rgba(153,69,255,.15); border-color: rgba(153,69,255,.5); color: var(--sol); }
+
+/* LOG */
+.log-wrap {
+  padding: 10px 14px;
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.log-item {
+  display: flex;
+  gap: 8px;
+  font-size: 10px;
+  font-family: 'IBM Plex Mono', monospace;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--over);
+  border: 1px solid var(--bdr2);
+  align-items: flex-start;
+}
+
+.log-time { color: var(--txs); min-width: 55px; }
+.log-type { min-width: 40px; font-weight: 600; }
+.log-msg { color: var(--txm); flex: 1; }
+.log-buy .log-type { color: var(--grn); }
+.log-sell .log-type { color: var(--red); }
+.log-info .log-type { color: var(--cyan); }
+.log-warn .log-type { color: var(--yel); }
+.log-err .log-type { color: var(--red); }
+
+/* TRADES */
+.trade-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--bdr2);
+  align-items: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+}
+
+.trade-item:last-child { border-bottom: none; }
+
+.trade-sym { font-size: 12px; font-weight: 700; color: var(--tx); }
+.trade-meta { color: var(--txm); font-size: 9px; margin-top: 2px; }
+.trade-pnl { font-size: 13px; font-weight: 700; }
+.trade-status { font-size: 9px; padding: 2px 7px; border-radius: 20px; border: 1px solid; }
+
+.s-open { color: var(--yel); border-color: rgba(255,211,42,.3); background: var(--yd); }
+.s-win { color: var(--grn); border-color: rgba(20,241,149,.3); background: var(--gd); }
+.s-loss { color: var(--red); border-color: rgba(255,71,87,.3); background: var(--rd); }
+
+/* BOT CONTROLS */
+.bot-ctrl {
+  padding: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.bot-status {
+  flex: 1;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--txm);
+  padding: 8px 12px;
+  background: var(--over);
+  border: 1px solid var(--bdr);
+  border-radius: 8px;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+/* PRICE TICKER */
+.ticker-row {
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--bdr2);
+}
+
+.ticker-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 80px;
+  padding: 6px 8px;
+  background: var(--over);
+  border: 1px solid var(--bdr);
+  border-radius: 7px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.ticker-sym { font-size: 9px; color: var(--txm); }
+.ticker-price { font-size: 11px; font-weight: 600; color: var(--tx); }
+.ticker-chg { font-size: 9px; }
+
+/* WALLET INFO */
+.wallet-info {
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wallet-addr {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--txm);
+  background: var(--over);
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--bdr);
+}
+
+.wallet-bal {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sol2);
+}
+
+.no-trades {
+  padding: 30px;
+  text-align: center;
+  color: var(--txs);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bdr); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">◎</div>
+    SOL·BOT
+  </div>
+  <div class="hdr-right">
+    <span class="pill pill-y" id="wallet-badge"><span class="dot dot-y"></span> غير متصل</span>
+    <span class="pill pill-r" id="bot-badge"><span class="dot dot-r"></span> متوقف</span>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- CONNECT WALLET -->
+  <div class="card connect-card" id="connect-section">
+    <div class="connect-title">◎ ربط محفظة Phantom</div>
+    <div class="connect-sub">اربط محفظتك لبدء التداول التلقائي على Solana</div>
+    <button class="btn btn-sol" onclick="connectWallet()">🔗 ربط Phantom</button>
+  </div>
+
+  <!-- WALLET INFO -->
+  <div class="card" id="wallet-section" style="display:none">
+    <div class="card-hdr">
+      <span>◎ المحفظة</span>
+      <button class="btn btn-ghost" style="padding:3px 10px;font-size:9px" onclick="disconnectWallet()">قطع الاتصال</button>
+    </div>
+    <div class="wallet-info">
+      <div class="wallet-addr" id="wallet-addr">—</div>
+      <div class="wallet-bal" id="wallet-bal">— SOL</div>
+      <span class="pill pill-g"><span class="dot dot-g"></span> متصل</span>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row">
+    <div class="stat stat-sol">
+      <div class="stat-lbl">رأس المال</div>
+      <div class="stat-val c-sol" id="st-capital">0.01</div>
+      <div class="stat-sub">SOL</div>
+    </div>
+    <div class="stat stat-grn">
+      <div class="stat-lbl">إجمالي الربح</div>
+      <div class="stat-val c-grn" id="st-pnl">+0.00</div>
+      <div class="stat-sub">SOL</div>
+    </div>
+    <div class="stat stat-yel">
+      <div class="stat-lbl">الصفقات</div>
+      <div class="stat-val c-yel" id="st-trades">0</div>
+      <div class="stat-sub">إجمالي</div>
+    </div>
+    <div class="stat stat-red">
+      <div class="stat-lbl">نسبة الفوز</div>
+      <div class="stat-val c-tx" id="st-winrate">—%</div>
+      <div class="stat-sub">W/L</div>
+    </div>
+  </div>
+
+  <!-- PRICE TICKER -->
+  <div class="card">
+    <div class="card-hdr">
+      <span>أسعار لحظية</span>
+      <span id="price-src" style="color:var(--txs)">Jupiter API</span>
+    </div>
+    <div class="ticker-row" id="ticker-row">
+      <div class="ticker-item"><div class="ticker-sym">SOL</div><div class="ticker-price" id="p-SOL">—</div><div class="ticker-chg" id="c-SOL">—</div></div>
+      <div class="ticker-item"><div class="ticker-sym">JUP</div><div class="ticker-price" id="p-JUP">—</div><div class="ticker-chg" id="c-JUP">—</div></div>
+      <div class="ticker-item"><div class="ticker-sym">RAY</div><div class="ticker-price" id="p-RAY">—</div><div class="ticker-chg" id="c-RAY">—</div></div>
+      <div class="ticker-item"><div class="ticker-sym">BONK</div><div class="ticker-price" id="p-BONK">—</div><div class="ticker-chg" id="c-BONK">—</div></div>
+      <div class="ticker-item"><div class="ticker-sym">WIF</div><div class="ticker-price" id="p-WIF">—</div><div class="ticker-chg" id="c-WIF">—</div></div>
+      <div class="ticker-item"><div class="ticker-sym">PYTH</div><div class="ticker-price" id="p-PYTH">—</div><div class="ticker-chg" id="c-PYTH">—</div></div>
+    </div>
+  </div>
+
+  <!-- CONFIG -->
+  <div class="card">
+    <div class="card-hdr">
+      <span>⚙️ إعدادات البوت</span>
+    </div>
+    <div class="config-grid">
+      <div class="field">
+        <div class="field-lbl">حجم الصفقة (SOL)</div>
+        <input class="field-input" type="number" id="cfg-size" value="0.01" step="0.001" min="0.001">
+      </div>
+      <div class="field">
+        <div class="field-lbl">هدف الربح %</div>
+        <input class="field-input" type="number" id="cfg-tp" value="100" min="5">
+      </div>
+      <div class="field">
+        <div class="field-lbl">وقف الخسارة %</div>
+        <input class="field-input" type="number" id="cfg-sl" value="3" min="1">
+      </div>
+      <div class="field">
+        <div class="field-lbl">الاستراتيجية</div>
+        <select class="field-input" id="cfg-strat">
+          <option value="momentum">Momentum</option>
+          <option value="rsi">RSI</option>
+          <option value="macd">MACD</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- TOKEN SELECT -->
+    <div class="card-hdr" style="border-top:1px solid var(--bdr2)">
+      <span>العملات المستهدفة</span>
+    </div>
+    <div class="token-grid">
+      <div class="token-btn on" data-sym="SOL" onclick="toggleToken(this)">◎ SOL</div>
+      <div class="token-btn on" data-sym="JUP" onclick="toggleToken(this)">JUP</div>
+      <div class="token-btn" data-sym="RAY" onclick="toggleToken(this)">RAY</div>
+      <div class="token-btn" data-sym="BONK" onclick="toggleToken(this)">BONK</div>
+      <div class="token-btn" data-sym="WIF" onclick="toggleToken(this)">WIF</div>
+      <div class="token-btn" data-sym="PYTH" onclick="toggleToken(this)">PYTH</div>
+    </div>
+
+    <!-- BOT CONTROLS -->
+    <div class="bot-ctrl">
+      <button class="btn btn-grn" id="btn-start" onclick="startBot()" disabled>▶ تشغيل البوت</button>
+      <button class="btn btn-red" id="btn-stop" onclick="stopBot()" disabled>■ إيقاف</button>
+      <div class="bot-status" id="bot-status">اربط المحفظة أولاً</div>
+    </div>
+  </div>
+
+  <!-- OPEN TRADES -->
+  <div class="card">
+    <div class="card-hdr">
+      <span>📊 الصفقات المفتوحة</span>
+      <span id="open-cnt" class="pill pill-y">0</span>
+    </div>
+    <div id="open-trades"><div class="no-trades">لا توجد صفقات مفتوحة</div></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="card">
+    <div class="card-hdr">
+      <span>📋 سجل الصفقات</span>
+      <span id="hist-cnt" class="pill pill-s">0</span>
+    </div>
+    <div id="hist-trades"><div class="no-trades">لا توجد صفقات مغلقة</div></div>
+  </div>
+
+  <!-- LOG -->
+  <div class="card">
+    <div class="card-hdr">
+      <span>📟 سجل البوت</span>
+      <button class="btn btn-ghost" style="padding:2px 8px;font-size:9px" onclick="clearLog()">مسح</button>
+    </div>
+    <div class="log-wrap" id="log-wrap"></div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  TOKEN ADDRESSES على Solana
+// ══════════════════════════════════════════════
+const TOKENS = {
+  SOL:  { mint: 'So11111111111111111111111111111111111111112',  decimals: 9  },
+  JUP:  { mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', decimals: 6  },
+  RAY:  { mint: '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R', decimals: 6  },
+  BONK: { mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', decimals: 5  },
+  WIF:  { mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm', decimals: 6  },
+  PYTH: { mint: 'HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3', decimals: 6  },
+};
+
+const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+const S = {
+  wallet: null,
+  running: false,
+  prices: {},
+  prevPrices: {},
+  history: {},       // sym -> [{price, time}]
+  openTrades: [],
+  closedTrades: [],
+  totalPnl: 0,
+  interval: null,
+  tickCount: 0,
+  selectedTokens: new Set(['SOL','JUP']),
+};
+
+// ══════════════════════════════════════════════
+//  WALLET
+// ══════════════════════════════════════════════
+async function connectWallet() {
+  try {
+    const provider = window.solana || window.phantom?.solana;
+    if (!provider || !provider.isPhantom) {
+      addLog('err', 'WALLET', 'Phantom غير موجود — حمّل الإضافة أو افتح من Phantom Browser');
+      return;
+    }
+    const resp = await provider.connect();
+    S.wallet = provider;
+    const addr = resp.publicKey.toString();
+
+    document.getElementById('connect-section').style.display = 'none';
+    document.getElementById('wallet-section').style.display = '';
+    document.getElementById('wallet-addr').textContent = addr.slice(0,6)+'...'+addr.slice(-4);
+    document.getElementById('btn-start').disabled = false;
+    document.getElementById('wallet-badge').innerHTML = '<span class="dot dot-g"></span> متصل';
+    document.getElementById('wallet-badge').className = 'pill pill-g';
+
+    await fetchWalletBalance();
+    addLog('info', 'WALLET', 'متصل: ' + addr.slice(0,8) + '...');
+    setStatus('✅ المحفظة متصلة — جاهز للتشغيل');
+  } catch(e) {
+    addLog('err', 'WALLET', 'فشل الاتصال: ' + e.message);
+  }
+}
+
+function disconnectWallet() {
+  if (S.wallet) S.wallet.disconnect();
+  S.wallet = null;
+  stopBot();
+  document.getElementById('connect-section').style.display = '';
+  document.getElementById('wallet-section').style.display = 'none';
+  document.getElementById('btn-start').disabled = true;
+  document.getElementById('wallet-badge').innerHTML = '<span class="dot dot-y"></span> غير متصل';
+  document.getElementById('wallet-badge').className = 'pill pill-y';
+  addLog('info', 'WALLET', 'قطع الاتصال');
+}
+
+async function fetchWalletBalance() {
+  try {
+    const pk = S.wallet.publicKey.toString();
+    const res = await fetch('https://api.mainnet-beta.solana.com', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0', id: 1,
+        method: 'getBalance',
+        params: [pk]
+      })
+    });
+    const data = await res.json();
+    const bal = (data.result.value / 1e9).toFixed(4);
+    document.getElementById('wallet-bal').textContent = bal + ' SOL';
+    document.getElementById('st-capital').textContent = bal;
+    return parseFloat(bal);
+  } catch(e) {
+    addLog('warn', 'RPC', 'فشل جلب الرصيد');
+    return 0;
+  }
+}
+
+// ══════════════════════════════════════════════
+//  PRICES — Jupiter Price API (مجاني بدون Key)
+// ══════════════════════════════════════════════
+async function fetchPrices() {
+  try {
+    const mints = Object.values(TOKENS).map(t => t.mint).join(',');
+    const res = await fetch(`https://price.jup.ag/v6/price?ids=${mints}`);
+    const data = await res.json();
+
+    Object.entries(TOKENS).forEach(([sym, t]) => {
+      const d = data.data[t.mint];
+      if (!d) return;
+      S.prevPrices[sym] = S.prices[sym] || d.price;
+      S.prices[sym] = d.price;
+
+      // History
+      if (!S.history[sym]) S.history[sym] = [];
+      S.history[sym].push({ price: d.price, time: Date.now() });
+      if (S.history[sym].length > 100) S.history[sym].shift();
+
+      // Update ticker
+      const chg = S.prevPrices[sym] ? ((d.price - S.prevPrices[sym]) / S.prevPrices[sym] * 100) : 0;
+      const pe = document.getElementById('p-' + sym);
+      const ce = document.getElementById('c-' + sym);
+      if (pe) pe.textContent = formatPrice(d.price);
+      if (ce) {
+        ce.textContent = (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%';
+        ce.style.color = chg >= 0 ? 'var(--grn)' : 'var(--red)';
+      }
+    });
+
+    document.getElementById('price-src').textContent = '● Jupiter Live';
+    document.getElementById('price-src').style.color = 'var(--grn)';
+  } catch(e) {
+    document.getElementById('price-src').textContent = '⚠ خطأ';
+    document.getElementById('price-src').style.color = 'var(--red)';
+  }
+}
+
+function formatPrice(p) {
+  if (p >= 1) return '$' + p.toFixed(2);
+  if (p >= 0.01) return '$' + p.toFixed(4);
+  return '$' + p.toFixed(8);
+}
+
+// ══════════════════════════════════════════════
+//  ANALYSIS
+// ══════════════════════════════════════════════
+function analyze(sym) {
+  const hist = S.history[sym];
+  if (!hist || hist.length < 10) return null;
+
+  const prices = hist.map(h => h.price);
+  const strat = document.getElementById('cfg-strat').value;
+
+  if (strat === 'momentum') {
+    // Momentum: مقارنة آخر 5 شمعات بـ 10 شمعات
+    const recent = prices.slice(-5).reduce((a,b) => a+b) / 5;
+    const old    = prices.slice(-10,-5).reduce((a,b) => a+b) / 5;
+    const mom    = (recent - old) / old * 100;
+    if (mom > 0.5) return 'BUY';
+    if (mom < -0.5) return 'SELL';
+    return null;
+  }
+
+  if (strat === 'rsi') {
+    const rsi = calcRSI(prices, 7);
+    if (rsi < 35) return 'BUY';
+    if (rsi > 65) return 'SELL';
+    return null;
+  }
+
+  if (strat === 'macd') {
+    const ema5  = calcEMA(prices, 5);
+    const ema10 = calcEMA(prices, 10);
+    if (ema5 > ema10 * 1.002) return 'BUY';
+    if (ema5 < ema10 * 0.998) return 'SELL';
+    return null;
+  }
+
+  return null;
+}
+
+function calcEMA(prices, period) {
+  const k = 2 / (period + 1);
+  let ema = prices[0];
+  for (let i = 1; i < prices.length; i++) ema = prices[i] * k + ema * (1 - k);
+  return ema;
+}
+
+function calcRSI(prices, period = 7) {
+  let gains = 0, losses = 0;
+  for (let i = prices.length - period; i < prices.length; i++) {
+    const diff = prices[i] - prices[i-1];
+    if (diff > 0) gains += diff;
+    else losses -= diff;
+  }
+  if (losses === 0) return 100;
+  const rs = gains / losses;
+  return 100 - 100 / (1 + rs);
+}
+
+// ══════════════════════════════════════════════
+//  TRADE LOGIC
+// ══════════════════════════════════════════════
+function tryEntry(sym) {
+  if (!S.running) return;
+  if (!S.prices[sym]) return;
+
+  // لا تفتح أكثر من صفقة واحدة لنفس العملة
+  if (S.openTrades.find(t => t.sym === sym)) return;
+
+  const signal = analyze(sym);
+  if (signal !== 'BUY') return;
+
+  const size = parseFloat(document.getElementById('cfg-size').value) || 0.01;
+  const price = S.prices[sym];
+
+  const trade = {
+    id: Date.now(),
+    sym,
+    entry: price,
+    size,
+    side: 'BUY',
+    time: new Date().toLocaleTimeString('ar-SA'),
+    tp: price * (1 + parseFloat(document.getElementById('cfg-tp').value) / 100),
+    sl: price * (1 - parseFloat(document.getElementById('cfg-sl').value) / 100),
+  };
+
+  S.openTrades.push(trade);
+  S.tickCount++;
+  addLog('buy', 'BUY', `${sym} @ ${formatPrice(price)} | TP: ${formatPrice(trade.tp)} | SL: ${formatPrice(trade.sl)}`);
+  renderTrades();
+}
+
+function checkExits() {
+  const toClose = [];
+
+  S.openTrades.forEach(t => {
+    const price = S.prices[t.sym];
+    if (!price) return;
+
+    const pnlPct = (price - t.entry) / t.entry * 100;
+    const pnlSol = t.size * pnlPct / 100;
+
+    if (price >= t.tp) {
+      toClose.push({ trade: t, price, reason: 'TP', pnl: pnlSol });
+    } else if (price <= t.sl) {
+      toClose.push({ trade: t, price, reason: 'SL', pnl: pnlSol });
+    }
+  });
+
+  toClose.forEach(({ trade, price, reason, pnl }) => {
+    S.openTrades = S.openTrades.filter(t => t.id !== trade.id);
+    const closed = { ...trade, exit: price, pnl, reason, closeTime: new Date().toLocaleTimeString('ar-SA') };
+    S.closedTrades.unshift(closed);
+    S.totalPnl += pnl;
+
+    const emoji = reason === 'TP' ? '🎯' : '🛑';
+    addLog(reason === 'TP' ? 'sell' : 'warn', reason, `${emoji} ${trade.sym} ${reason === 'TP' ? 'ربح' : 'خسارة'}: ${pnl >= 0 ? '+' : ''}${pnl.toFixed(5)} SOL`);
+    renderTrades();
+    updateStats();
+  });
+}
+
+// ══════════════════════════════════════════════
+//  BOT CONTROL
+// ══════════════════════════════════════════════
+function startBot() {
+  if (!S.wallet) { addLog('err', 'BOT', 'اربط المحفظة أولاً'); return; }
+  S.running = true;
+
+  document.getElementById('btn-start').disabled = true;
+  document.getElementById('btn-stop').disabled = false;
+  document.getElementById('bot-badge').innerHTML = '<span class="dot dot-g"></span> يعمل';
+  document.getElementById('bot-badge').className = 'pill pill-g';
+  setStatus('🟢 البوت يعمل — يراقب السوق...');
+  addLog('info', 'BOT', 'تم تشغيل البوت');
+
+  // Fetch prices every 3 seconds
+  fetchPrices();
+  S.interval = setInterval(async () => {
+    await fetchPrices();
+    [...S.selectedTokens].forEach(sym => tryEntry(sym));
+    checkExits();
+    updateStats();
+  }, 3000);
+}
+
+function stopBot() {
+  S.running = false;
+  if (S.interval) { clearInterval(S.interval); S.interval = null; }
+
+  document.getElementById('btn-start').disabled = !S.wallet;
+  document.getElementById('btn-stop').disabled = true;
+  document.getElementById('bot-badge').innerHTML = '<span class="dot dot-r"></span> متوقف';
+  document.getElementById('bot-badge').className = 'pill pill-r';
+  setStatus('⏹ البوت متوقف');
+  addLog('warn', 'BOT', 'تم إيقاف البوت');
+}
+
+// ══════════════════════════════════════════════
+//  UI
+// ══════════════════════════════════════════════
+function updateStats() {
+  const wins = S.closedTrades.filter(t => t.pnl > 0).length;
+  const total = S.closedTrades.length;
+  const wr = total ? Math.round(wins / total * 100) : 0;
+
+  document.getElementById('st-pnl').textContent = (S.totalPnl >= 0 ? '+' : '') + S.totalPnl.toFixed(5);
+  document.getElementById('st-pnl').style.color = S.totalPnl >= 0 ? 'var(--grn)' : 'var(--red)';
+  document.getElementById('st-trades').textContent = S.tickCount;
+  document.getElementById('st-winrate').textContent = total ? wr + '%' : '—%';
+}
+
+function renderTrades() {
+  // Open
+  const openEl = document.getElementById('open-trades');
+  document.getElementById('open-cnt').textContent = S.openTrades.length;
+  if (!S.openTrades.length) {
+    openEl.innerHTML = '<div class="no-trades">لا توجد صفقات مفتوحة</div>';
+  } else {
+    openEl.innerHTML = S.openTrades.map(t => {
+      const price = S.prices[t.sym] || t.entry;
+      const pnlPct = (price - t.entry) / t.entry * 100;
+      const pnlSol = t.size * pnlPct / 100;
+      return `<div class="trade-item">
+        <div>
+          <div class="trade-sym">${t.sym}</div>
+          <div class="trade-meta">${t.time}</div>
+        </div>
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--txm)">دخول: ${formatPrice(t.entry)}</div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--txs)">TP: ${formatPrice(t.tp)} | SL: ${formatPrice(t.sl)}</div>
+        </div>
+        <div class="trade-pnl" style="color:${pnlSol>=0?'var(--grn)':'var(--red)'}">${pnlSol>=0?'+':''}${pnlSol.toFixed(5)}</div>
+        <div class="trade-status s-open">مفتوحة</div>
+      </div>`;
+    }).join('');
+  }
+
+  // History
+  const histEl = document.getElementById('hist-trades');
+  document.getElementById('hist-cnt').textContent = S.closedTrades.length;
+  if (!S.closedTrades.length) {
+    histEl.innerHTML = '<div class="no-trades">لا توجد صفقات مغلقة</div>';
+  } else {
+    histEl.innerHTML = S.closedTrades.slice(0, 20).map(t => `
+      <div class="trade-item">
+        <div>
+          <div class="trade-sym">${t.sym}</div>
+          <div class="trade-meta">${t.closeTime}</div>
+        </div>
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--txm)">دخول: ${formatPrice(t.entry)} → ${formatPrice(t.exit)}</div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--txs)">${t.reason}</div>
+        </div>
+        <div class="trade-pnl" style="color:${t.pnl>=0?'var(--grn)':'var(--red)'}">${t.pnl>=0?'+':''}${t.pnl.toFixed(5)}</div>
+        <div class="trade-status ${t.pnl>=0?'s-win':'s-loss'}">${t.pnl>=0?'ربح':'خسارة'}</div>
+      </div>`).join('');
+  }
+}
+
+function toggleToken(el) {
+  const sym = el.dataset.sym;
+  if (S.selectedTokens.has(sym)) {
+    S.selectedTokens.delete(sym);
+    el.classList.remove('on');
+  } else {
+    S.selectedTokens.add(sym);
+    el.classList.add('on');
+  }
+}
+
+function addLog(type, label, msg) {
+  const wrap = document.getElementById('log-wrap');
+  const time = new Date().toLocaleTimeString('ar-SA');
+  const el = document.createElement('div');
+  el.className = `log-item log-${type}`;
+  el.innerHTML = `<span class="log-time">${time}</span><span class="log-type">${label}</span><span class="log-msg">${msg}</span>`;
+  wrap.prepend(el);
+  if (wrap.children.length > 50) wrap.lastChild.remove();
+}
+
+function clearLog() { document.getElementById('log-wrap').innerHTML = ''; }
+
+function setStatus(msg) { document.getElementById('bot-status').textContent = msg; }
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+addLog('info', 'INIT', 'البوت جاهز — اربط محفظة Phantom للبدء');
+fetchPrices();
+setInterval(fetchPrices, 5000);
+</script>
+</body>
+</html>
